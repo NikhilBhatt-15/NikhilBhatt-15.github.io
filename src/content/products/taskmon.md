@@ -20,6 +20,8 @@ usage:
   - "Right-click → **Style** to choose Subtle, Cards, Rings or Classic."
   - "Right-click → **Character** to pick a cat, parrot, horse, fox, dog or wolf, and what makes it run faster (CPU, RAM or network)."
   - 'Drop any `.gif` into the `characters` folder to add your own runner.'
+  - "Right-click → **Background effect** for Starfall, Matrix rain, Snowfall, Fireflies or Sakura petals across the whole taskbar."
+  - "On a left or right taskbar, right-click → **Side taskbar style** to choose CPU and RAM rings, Numbers, Meters or Orbs."
   - 'Hover for details, including adapter name, link speed and today''s upload/download totals.'
 stack: [C++17, Win32, PDH, IP Helper, UI Automation, GDI+]
 ---
@@ -31,6 +33,10 @@ floating over it, and the whole program is one C++ file with no dependencies bey
 - **Four styles:** Subtle, Cards, Rings and Classic, all with smooth scrolling graphs and
   values that ease to new numbers.
 - **Running character** that speeds up with CPU, RAM or network load. Add your own GIFs.
+- **Background effects** that flow across the whole taskbar behind the widget: Starfall,
+  Matrix rain, Snowfall, Fireflies and Sakura petals. Clicks go straight through to your icons.
+- **Any taskbar edge, every display:** on a side taskbar it becomes a column with its own
+  styles, and each display's taskbar gets its own widget.
 - **Optional GPU and disk**, with GPU measured as the busiest engine, the way Task Manager
   does.
 - Follows the taskbar theme, works at any scaling, and re-attaches itself if Explorer
