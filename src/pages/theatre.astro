@@ -17,10 +17,12 @@ interface Feature {
 }
 interface TheatreConfig {
   features: Feature[];
-  trailer: { shotsPerProduct: number; titleMs: number; shotMs: number };
+  // show: false skips the lead card, the trailer and the feature title cards; the show opens on the first video.
+  trailer: { show?: boolean; shotsPerProduct: number; titleMs: number; shotMs: number };
 }
 const cfg: TheatreConfig = parse(readFileSync('src/data/theatre.yaml', 'utf8'));
 const { trailer } = cfg;
+const withTrailer = trailer.show !== false;
 const all = await getProducts();
 const features = cfg.features.map((f) => ({
   ...f,
@@ -41,13 +43,15 @@ const reel = products.map((p) => ({
 }));
 ---
 
-<Base title="Screen 1" description={`Now showing: ${features.map((f) => f.title).join(' and ')}. A trailer of everything Nikhil Bhatt has built, then the features.`}>
+<Base title="Screen 1" description={`Now showing: ${features.map((f) => f.title).join(' and ')}, products built by Nikhil Bhatt.`}>
   <section class="theatre" data-title-ms={trailer.titleMs} data-shot-ms={trailer.shotMs}>
     <div class="room" aria-hidden="true"></div>
 
     <div class="stagewrap">
       <canvas class="spill" width="16" height="9" aria-hidden="true"></canvas>
       <div class="screen" id="screen">
+        {withTrailer && (
+          <>
         <div class="slide card lead" data-kind="lead">
           <span class="mono">Screen 1 · Now showing</span>
           <strong>{features.map((f) => f.title).join(' · ')}</strong>
@@ -71,15 +75,17 @@ const reel = products.map((p) => ({
             </>
           ))
         }
+          </>
+        )}
 
         {
           features.map((f, n) => (
             <>
-              <div class="slide card feat" data-kind="feature" data-bg="#1a0f12" data-accent="#ff4d3d">
+              {withTrailer && <div class="slide card feat" data-kind="feature" data-bg="#1a0f12" data-accent="#ff4d3d">
                 <span class="mono">{features.length > 1 ? `Feature presentation · ${n + 1} of ${features.length}` : 'Feature presentation'}</span>
                 <strong>{f.title}</strong>
                 <em>{f.tagline}</em>
-              </div>
+              </div>}
               {f.hasVideo ? (
                 <div class="slide vid" data-kind="video" data-title={f.title}>
                   <video src={url(f.src)} playsinline preload="none" />
@@ -130,7 +136,7 @@ const reel = products.map((p) => ({
     <div class="controls mono" hidden>
       <button type="button" data-act="pause" aria-label="Pause">❚❚</button>
       <button type="button" data-act="sound" aria-label="Sound" hidden={!anyVideo}>Sound off</button>
-      <button type="button" data-act="skip">Skip trailer ⏭</button>
+      <button type="button" data-act="skip" hidden={!withTrailer}>Skip trailer ⏭</button>
       <span class="status" aria-live="polite"></span>
       <button type="button" data-act="full" aria-label="Full screen">⛶</button>
     </div>
@@ -477,8 +483,10 @@ const reel = products.map((p) => ({
   const shotMs = Number(theatre.dataset.shotMs);
   theatre.style.setProperty('--shot-ms', `${shotMs}ms`);
 
-  const featureAt = slides.findIndex((s) => s.dataset.kind === 'feature');
-  const featureTotal = slides.filter((s) => s.dataset.kind === 'feature').length;
+  const isFeature = (s?: HTMLElement) => ['feature', 'video', 'missing'].includes(s?.dataset.kind ?? '');
+  const isShowing = (s?: HTMLElement) => ['video', 'missing'].includes(s?.dataset.kind ?? '');
+  const featureAt = slides.findIndex((s) => isFeature(s));
+  const featureTotal = slides.filter((s) => isShowing(s)).length;
   const trailerTotal = slides.filter((s) => s.dataset.kind === 'title').length;
 
   let i = -1;
@@ -537,8 +545,9 @@ const reel = products.map((p) => ({
       const n = slides.slice(0, i + 1).filter((s) => s.dataset.kind === 'title').length;
       return `Coming attractions · ${n}/${trailerTotal}`;
     }
-    if (kind === 'video' || kind === 'feature' || kind === 'missing') {
-      const n = slides.slice(0, i + 1).filter((s) => s.dataset.kind === 'feature').length;
+    if (isFeature(slides[i])) {
+      // A feature's title card counts as the feature it introduces.
+      const n = slides.slice(0, i + 1).filter((s) => isShowing(s)).length + (kind === 'feature' ? 1 : 0);
       return featureTotal > 1 ? `Feature ${n} of ${featureTotal}` : 'Feature presentation';
     }
     if (kind === 'end') return 'The end';

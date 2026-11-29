@@ -14,6 +14,8 @@ features:
     linkedin: https://www.linkedin.com/in/nikhilbhatt-se/recent-activity/videos/
     product: codeseek
 trailer:
+  # false: the show opens straight on the first video (no coming-attractions trailer or title cards).
+  show: false
   shotsPerProduct: 1
   titleMs: 1400
   shotMs: 2600
