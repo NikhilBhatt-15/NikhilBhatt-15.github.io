@@ -1,0 +1,631 @@
+---
+// Screen 1: the auditorium at the end of the Lobby. Curtains open on a trailer cut from product
+// screenshots, then the feature (a video set in src/data/theatre.yaml). The screen's light spills
+// onto the room: a 16×9 canvas copies the current frame and is stretched behind the screen.
+import { existsSync, readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+import Base from '../layouts/Base.astro';
+import { getProducts } from '../lib/content';
+import { profile, url } from '../lib/data';
+
+interface Feature {
+  title: string;
+  tagline: string;
+  src: string;
+  linkedin?: string;
+  product?: string;
+}
+interface TheatreConfig {
+  features: Feature[];
+  trailer: { shotsPerProduct: number; titleMs: number; shotMs: number };
+}
+const cfg: TheatreConfig = parse(readFileSync('src/data/theatre.yaml', 'utf8'));
+const { trailer } = cfg;
+const all = await getProducts();
+const features = cfg.features.map((f) => ({
+  ...f,
+  hasVideo: existsSync(`public${f.src}`),
+  watch: f.linkedin || profile.links.linkedin,
+  live: all.find((p) => p.id === f.product)?.data.live,
+}));
+const anyVideo = features.some((f) => f.hasVideo);
+const featured = new Set(features.map((f) => f.product));
+
+const products = all.filter((p) => !featured.has(p.id));
+const reel = products.map((p) => ({
+  id: p.id,
+  name: p.data.name,
+  tagline: p.data.tagline,
+  poster: p.data.poster,
+  shots: p.data.screenshots.slice(0, trailer.shotsPerProduct),
+}));
+---
+
+<Base title="Screen 1" description={`Now showing: ${features.map((f) => f.title).join(' and ')}. A trailer of everything Nikhil Bhatt has built, then the features.`}>
+  <section class="theatre" data-title-ms={trailer.titleMs} data-shot-ms={trailer.shotMs}>
+    <div class="room" aria-hidden="true"></div>
+
+    <div class="stagewrap">
+      <canvas class="spill" width="16" height="9" aria-hidden="true"></canvas>
+      <div class="screen" id="screen">
+        <div class="slide card lead" data-kind="lead">
+          <span class="mono">Screen 1 · Now showing</span>
+          <strong>{features.map((f) => f.title).join(' · ')}</strong>
+          <span class="mono dim">{features.length > 1 ? 'A double feature, preceded by coming attractions' : 'Preceded by coming attractions'}</span>
+        </div>
+
+        {
+          reel.map((p) => (
+            <>
+              <div class="slide card" data-kind="title" data-bg={p.poster.bg} data-accent={p.poster.accent} style={`--bg:${p.poster.bg};--ink:${p.poster.ink};--ac:${p.poster.accent}`}>
+                <span class="mono">Coming attraction</span>
+                <strong>{p.name}</strong>
+                <em>{p.tagline}</em>
+              </div>
+              {p.shots.map((s) => (
+                <div class="slide shot" data-kind="shot" data-bg={p.poster.bg} data-accent={p.poster.accent}>
+                  <img src={url(s.src)} alt={s.alt} loading="lazy" decoding="async" />
+                  <span class="cap mono">{p.name}</span>
+                </div>
+              ))}
+            </>
+          ))
+        }
+
+        {
+          features.map((f, n) => (
+            <>
+              <div class="slide card feat" data-kind="feature" data-bg="#1a0f12" data-accent="#ff4d3d">
+                <span class="mono">{features.length > 1 ? `Feature presentation · ${n + 1} of ${features.length}` : 'Feature presentation'}</span>
+                <strong>{f.title}</strong>
+                <em>{f.tagline}</em>
+              </div>
+              {f.hasVideo ? (
+                <div class="slide vid" data-kind="video" data-title={f.title}>
+                  <video src={url(f.src)} playsinline preload="none" />
+                </div>
+              ) : (
+                <div class="slide card" data-kind="missing" data-bg="#1a0f12" data-accent="#ffb547">
+                  <span class="mono">Showing on LinkedIn</span>
+                  <strong>{f.title}</strong>
+                  <span class="links">
+                    <a href={f.watch} target="_blank" rel="noopener">
+                      Watch on LinkedIn ↗
+                    </a>
+                    {f.live && (
+                      <a href={f.live} target="_blank" rel="noopener">
+                        Play it live ↗
+                      </a>
+                    )}
+                  </span>
+                </div>
+              )}
+            </>
+          ))
+        }
+
+        <div class="slide card end" data-kind="end" data-bg="#140c0a" data-accent="#ffb547">
+          <span class="mono">The end</span>
+          <strong>Like what you saw?</strong>
+          <span class="links">
+            <a class="cta" href={url('/hire/')}>Hire me</a>
+            <button type="button" class="again">Watch again ↺</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="valance" aria-hidden="true"></div>
+      <div class="curtain l" aria-hidden="true"></div>
+      <div class="curtain r" aria-hidden="true"></div>
+      <button type="button" class="start" id="start">
+        <span class="mono">Screen 1</span>
+        <b>Start the show ▶</b>
+      </button>
+    </div>
+
+    <div class="seats" aria-hidden="true">
+      {[11, 13, 15, 17].map((n, r) => <div class="row" style={`--r:${r}`}>{Array.from({ length: n }, () => <span />)}</div>)}
+    </div>
+
+    <div class="controls mono" hidden>
+      <button type="button" data-act="pause" aria-label="Pause">❚❚</button>
+      <button type="button" data-act="sound" aria-label="Sound" hidden={!anyVideo}>Sound off</button>
+      <button type="button" data-act="skip">Skip trailer ⏭</button>
+      <span class="status" aria-live="polite"></span>
+      <button type="button" data-act="full" aria-label="Full screen">⛶</button>
+    </div>
+  </section>
+
+  <p class="back wrap mono"><a href={url('/lobby/')}>← Back to the lobby</a></p>
+</Base>
+
+<style>
+  .theatre {
+    --glow: 255 181 71;
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    overflow: hidden;
+    padding: 96px var(--gutter) 150px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: #070605;
+  }
+  /* The room: dark walls lit from the screen. One static painted layer. */
+  .room {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 32%, rgb(var(--glow) / 0.1), transparent 70%),
+      linear-gradient(#0d0a09, #070605 60%, #0b0807);
+    transition: background-color 0.4s;
+  }
+  .stagewrap {
+    position: relative;
+    width: min(100%, 1040px, (100svh - 300px) * 16 / 9);
+    min-width: min(100%, 300px);
+    aspect-ratio: 16 / 9;
+    margin-top: 12px;
+  }
+  /* Light spill: a 16×9 canvas of the current frame, stretched far past the screen and faded out. */
+  .spill {
+    position: absolute;
+    left: -45%;
+    top: -50%;
+    width: 190%;
+    height: 210%;
+    opacity: 0.55;
+    pointer-events: none;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 30%, transparent 72%);
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 30%, transparent 72%);
+  }
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: #000;
+    overflow: hidden;
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  .screen:fullscreen {
+    border-radius: 0;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.5s, visibility 0s 0.5s;
+  }
+  .slide.on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.5s;
+  }
+  .card {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.2cqw;
+    text-align: center;
+    padding: 6%;
+    container-type: inline-size;
+    background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--ac, #ffb547) 22%, var(--bg, #120c0a)), var(--bg, #120c0a) 70%);
+    color: var(--ink, var(--ink));
+  }
+  .card .mono {
+    font-size: max(10px, 1.3cqw);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ac, var(--accent));
+  }
+  .card strong {
+    font-size: clamp(28px, 9cqw, 120px);
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+  }
+  .card em {
+    font: italic 400 clamp(15px, 2.6cqw, 34px) var(--serif);
+    opacity: 0.85;
+    max-width: 30ch;
+  }
+  .card .dim {
+    color: var(--dim);
+  }
+  .lead strong,
+  .feat strong {
+    font: italic 400 clamp(36px, 11cqw, 150px) var(--serif);
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  .feat .mono {
+    color: var(--red);
+  }
+  .links {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 1cqw;
+  }
+  .links a,
+  .links button {
+    font: 600 14px var(--display);
+    color: var(--ink);
+    background: none;
+    border: 1px solid var(--line-2);
+    padding: 10px 16px;
+    border-radius: 999px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .links .cta {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .shot img,
+  .vid video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .vid video {
+    object-fit: contain;
+    background: #000;
+  }
+  .shot.on img {
+    animation: kenburns var(--shot-ms, 2600ms) linear both;
+  }
+  @keyframes kenburns {
+    from { transform: scale(1.02); }
+    to { transform: scale(1.1) translate(-1.5%, -1%); }
+  }
+  .cap {
+    position: absolute;
+    left: 3%;
+    bottom: 5%;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    background: rgb(0 0 0 / 0.6);
+    padding: 6px 10px;
+    border-radius: 3px;
+  }
+
+  /* ── Curtains: open when the show starts ── */
+  .curtain {
+    position: absolute;
+    top: -6%;
+    bottom: -4%;
+    width: 54%;
+    background:
+      linear-gradient(rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.55)),
+      repeating-linear-gradient(90deg, #4a0b0e 0 6px, #7a181c 14px, #8f2226 20px, #6a1418 28px, #4a0b0e 36px);
+    transition: transform 1.6s var(--ease);
+    z-index: 2;
+  }
+  .curtain.l {
+    left: -2%;
+    transform-origin: left;
+  }
+  .curtain.r {
+    right: -2%;
+    transform-origin: right;
+  }
+  .open .curtain.l {
+    transform: translateX(-62%) scaleX(0.32);
+  }
+  .open .curtain.r {
+    transform: translateX(62%) scaleX(0.32);
+  }
+  .valance {
+    position: absolute;
+    left: -6%;
+    right: -6%;
+    top: -9%;
+    height: 9%;
+    z-index: 3;
+    background:
+      radial-gradient(ellipse 50% 100% at 50% 0, #8f2226, transparent 70%) 0 0 / 7% 100%,
+      linear-gradient(#5a1013, #3a090b);
+    border-radius: 0 0 6px 6px;
+    box-shadow: 0 6px 0 -2px #c99a3c;
+  }
+  .start {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-content: center;
+    gap: 8px;
+    background: none;
+    border: 0;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .start .mono {
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: #f3d9a8;
+  }
+  .start b {
+    font-size: clamp(18px, 2.4vw, 28px);
+    background: rgb(10 6 5 / 0.75);
+    border: 1px solid #c99a3c;
+    padding: 14px 24px;
+    border-radius: 999px;
+  }
+  .start:hover b {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .open .start {
+    display: none;
+  }
+
+  /* ── Seats: four rows in the foreground, rim-lit by the screen's colour ── */
+  .seats {
+    position: absolute;
+    left: 50%;
+    bottom: -40px;
+    width: 1500px;
+    translate: -50% 0;
+    display: grid;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .row {
+    display: flex;
+    justify-content: center;
+    gap: calc(6px + var(--r) * 4px);
+    margin-top: calc(-14px - var(--r) * 6px);
+  }
+  .row span {
+    flex: 0 0 calc(44px + var(--r) * 18px);
+    height: calc(40px + var(--r) * 22px);
+    border-radius: 46% 46% 12% 12% / 55% 55% 12% 12%;
+    background: linear-gradient(#1c1310, #0a0706 70%);
+    box-shadow: inset 0 3px 2px -1px rgb(var(--glow) / calc(0.18 + var(--r) * 0.07));
+  }
+
+  .controls {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin: 18px 0 22px;
+    font-size: 12px;
+  }
+  .controls[hidden] {
+    display: none;
+  }
+  .controls button {
+    font: 500 12px var(--mono);
+    letter-spacing: 0.06em;
+    color: var(--dim);
+    background: rgb(20 15 12 / 0.8);
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    padding: 8px 14px;
+    cursor: pointer;
+  }
+  .controls button:hover {
+    color: var(--ink);
+  }
+  .controls button[hidden] {
+    display: none;
+  }
+  .status {
+    color: var(--faint);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    min-width: 14ch;
+    text-align: center;
+  }
+  .back {
+    padding-top: 24px;
+    padding-bottom: 40px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .back a {
+    color: var(--dim);
+    text-decoration: none;
+  }
+
+  @media (max-width: 700px) {
+    .theatre {
+      padding-top: 84px;
+    }
+    .seats {
+      scale: 0.6;
+      transform-origin: bottom;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .curtain,
+    .slide {
+      transition: none;
+    }
+    .shot.on img {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  const theatre = document.querySelector<HTMLElement>('.theatre')!;
+  const screen = document.getElementById('screen')!;
+  const slides = [...screen.querySelectorAll<HTMLElement>('.slide')];
+  const videos = [...screen.querySelectorAll('video')];
+  let video: HTMLVideoElement | null = null; // the one playing now
+  let soundOn = false;
+  const spill = theatre.querySelector('canvas')!;
+  const ctx = spill.getContext('2d', { willReadFrequently: true })!;
+  const controls = theatre.querySelector<HTMLElement>('.controls')!;
+  const status = theatre.querySelector<HTMLElement>('.status')!;
+  const btn = (act: string) => controls.querySelector<HTMLButtonElement>(`[data-act="${act}"]`)!;
+  const titleMs = Number(theatre.dataset.titleMs);
+  const shotMs = Number(theatre.dataset.shotMs);
+  theatre.style.setProperty('--shot-ms', `${shotMs}ms`);
+
+  const featureAt = slides.findIndex((s) => s.dataset.kind === 'feature');
+  const featureTotal = slides.filter((s) => s.dataset.kind === 'feature').length;
+  const trailerTotal = slides.filter((s) => s.dataset.kind === 'title').length;
+
+  let i = -1;
+  let timer = 0;
+  let due = 0; // when the current slide ends
+  let left = 0; // time left when paused
+  let paused = false;
+  let sampling = 0;
+
+  // ── Light spill: paint the current frame (or the slide's colours) into the 16×9 canvas,
+  //    and tint the seats with its average colour. ──
+  const tint = () => {
+    const d = ctx.getImageData(0, 0, 16, 9).data;
+    let r = 0, g = 0, b = 0;
+    for (let k = 0; k < d.length; k += 4) {
+      r += d[k];
+      g += d[k + 1];
+      b += d[k + 2];
+    }
+    const n = d.length / 4;
+    // Lift dark frames a little so the seats never go fully black.
+    const lift = (v: number) => Math.round(Math.min(255, 40 + (v / n) * 1.3));
+    theatre.style.setProperty('--glow', `${lift(r)} ${lift(g)} ${lift(b)}`);
+  };
+  const paintColours = (bg: string, accent: string) => {
+    const grad = ctx.createRadialGradient(8, 4, 0, 8, 4, 9);
+    grad.addColorStop(0, accent);
+    grad.addColorStop(1, bg);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 16, 9);
+    tint();
+  };
+  const paint = (s: HTMLElement) => {
+    const img = s.querySelector('img');
+    const draw = () => {
+      try {
+        ctx.drawImage(img!, 0, 0, 16, 9);
+        tint();
+      } catch {
+        paintColours(s.dataset.bg!, s.dataset.accent!);
+      }
+    };
+    if (img) img.complete && img.naturalWidth ? draw() : ((img.loading = 'eager'), img.addEventListener('load', draw, { once: true }));
+    else paintColours(s.dataset.bg ?? '#120c0a', s.dataset.accent ?? '#ffb547');
+  };
+  const sampleVideo = () => {
+    if (!video || video.paused || video.ended) return;
+    ctx.drawImage(video, 0, 0, 16, 9);
+    tint();
+  };
+
+  // ── The programme ──
+  const label = () => {
+    const kind = slides[i]?.dataset.kind;
+    if (i < featureAt && kind !== 'lead') {
+      const n = slides.slice(0, i + 1).filter((s) => s.dataset.kind === 'title').length;
+      return `Coming attractions · ${n}/${trailerTotal}`;
+    }
+    if (kind === 'video' || kind === 'feature' || kind === 'missing') {
+      const n = slides.slice(0, i + 1).filter((s) => s.dataset.kind === 'feature').length;
+      return featureTotal > 1 ? `Feature ${n} of ${featureTotal}` : 'Feature presentation';
+    }
+    if (kind === 'end') return 'The end';
+    return 'Now showing';
+  };
+  const show = (n: number) => {
+    clearTimeout(timer);
+    clearInterval(sampling);
+    videos.forEach((v) => v.pause());
+    slides.forEach((s, k) => s.classList.toggle('on', k === n));
+    i = n;
+    const s = slides[i];
+    // Preload the next screenshot so it's ready when its turn comes.
+    slides[i + 1]?.querySelector('img')?.setAttribute('loading', 'eager');
+    slides[i + 1]?.querySelector('video')?.setAttribute('preload', 'auto');
+    status.textContent = label();
+    btn('skip').hidden = i >= featureAt;
+    paint(s);
+
+    const kind = s.dataset.kind;
+    video = s.querySelector('video');
+    if (kind === 'video' && video) {
+      const v = video;
+      v.currentTime = 0;
+      v.muted = !soundOn;
+      v.play().catch(() => {
+        // Autoplay with sound refused: play muted and offer the sound button.
+        soundOn = false;
+        v.muted = true;
+        btn('sound').textContent = 'Sound off';
+        v.play();
+      });
+      sampling = window.setInterval(sampleVideo, 120);
+      v.onended = () => show(i + 1);
+      return;
+    }
+    if (kind === 'end') return;
+    const ms = kind === 'shot' ? shotMs : kind === 'title' ? titleMs : kind === 'missing' ? 4500 : 2600;
+    run(ms);
+  };
+  const run = (ms: number) => {
+    due = performance.now() + ms;
+    timer = window.setTimeout(() => show(i + 1), ms);
+  };
+
+  const start = () => {
+    theatre.classList.add('open');
+    controls.hidden = false;
+    // Starting the show is a click, so the browser lets the features play with sound.
+    soundOn = videos.length > 0;
+    btn('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
+    paused = false;
+    btn('pause').textContent = '❚❚';
+    show(0);
+  };
+  document.getElementById('start')!.addEventListener('click', start);
+  theatre.querySelector('.again')!.addEventListener('click', () => show(0));
+
+  btn('pause').addEventListener('click', () => {
+    paused = !paused;
+    btn('pause').textContent = paused ? '▶' : '❚❚';
+    btn('pause').setAttribute('aria-label', paused ? 'Play' : 'Pause');
+    if (slides[i]?.dataset.kind === 'video' && video) return paused ? video.pause() : video.play();
+    if (paused) {
+      clearTimeout(timer);
+      left = Math.max(0, due - performance.now());
+      slides[i]?.querySelector('img')?.style.setProperty('animation-play-state', 'paused');
+    } else {
+      slides[i]?.querySelector('img')?.style.removeProperty('animation-play-state');
+      run(left);
+    }
+  });
+  btn('skip').addEventListener('click', () => {
+    paused = false;
+    btn('pause').textContent = '❚❚';
+    show(featureAt);
+  });
+  btn('sound').addEventListener('click', () => {
+    soundOn = !soundOn;
+    videos.forEach((v) => (v.muted = !soundOn));
+    btn('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
+  });
+  btn('full').addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else screen.requestFullscreen?.();
+  });
+
+  // Starting colours before the show.
+  paintColours('#120c0a', '#5a1013');
+</script>

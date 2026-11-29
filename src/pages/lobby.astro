@@ -6,6 +6,11 @@ import Poster from '../components/Poster.astro';
 import { getProducts } from '../lib/content';
 import { latestRelease } from '../lib/releases';
 import { url } from '../lib/data';
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
+
+const { features } = parse(readFileSync('src/data/theatre.yaml', 'utf8')) as { features: { title: string }[] };
+const showing = features.map((f) => f.title).join(' · ');
 
 const products = await getProducts();
 const items = await Promise.all(
@@ -71,10 +76,10 @@ const marks = Array.from({ length: 12 }, (_, k) => k - 1);
           ))
         }
 
-        <a class="exit" href={url('/hire/')} data-z={depth}>
-          <span class="mono">Exit →</span>
-          <strong>Like what you saw?</strong>
-          <span class="cta">Hire me</span>
+        <a class="exit" href={url('/theatre/')} data-z={depth}>
+          <span class="mono">Screen 1 →</span>
+          <strong>Now showing: {showing}</strong>
+          <span class="cta">Take your seat</span>
         </a>
       </div>
 

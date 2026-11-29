@@ -1,0 +1,19 @@
+# Screen 1: what plays in the theatre at the end of the Lobby (/theatre/).
+# The trailer is built automatically from product screenshots (features are left out of it).
+# Then the features play in order. Put each video in public/ at its `src`. A feature whose file
+# isn't there yet shows a card linking to the LinkedIn post instead.
+features:
+  - title: Mol-Bhav
+    tagline: Can you out-bargain an AI shopkeeper?
+    src: /theatre/molbhav.mp4
+    linkedin: https://www.linkedin.com/feed/update/urn:li:activity:7524938455714287616/
+    product: molbhav
+  - title: codeseek
+    tagline: Ask any GitHub repo a question.
+    src: /theatre/codeseek.mp4
+    linkedin: https://www.linkedin.com/in/nikhilbhatt-se/recent-activity/videos/
+    product: codeseek
+trailer:
+  shotsPerProduct: 1
+  titleMs: 1400
+  shotMs: 2600

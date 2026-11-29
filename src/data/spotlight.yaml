@@ -15,4 +15,4 @@ href: https://molbhav-nikhil.azurewebsites.net/
 more: /products/molbhav/ # "How it works" link (leave empty to hide)
 delaySeconds: 4
 # Don't show it on these pages (e.g. the product's own page).
-hideOn: [/products/molbhav/, /hire/]
+hideOn: [/products/molbhav/, /hire/, /theatre/, /lobby/]
