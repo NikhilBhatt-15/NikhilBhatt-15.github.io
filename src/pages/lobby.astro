@@ -45,7 +45,9 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
         <header class="sign" data-z="0">
           <span class="label">Now showing · {items.length} features</span>
           <h1>The <em>lobby</em></h1>
-          <p class="mono">Scroll to walk in ↓</p>
+          <p class="mono hint">Scroll to walk in ↓</p>
+          <button class="mode walk mono" type="button" data-walk="1">Walk the lobby anyway →</button>
+          <small class="why mono" id="why"></small>
         </header>
 
         {
@@ -78,6 +80,7 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
         {items.map((p) => <li>{p.data.name}</li>)}
       </ol>
       <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+      <button class="mode grid mono" type="button" data-walk="0">Grid view</button>
     </div>
   </section>
 
@@ -197,6 +200,50 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
     letter-spacing: 0.12em;
     text-transform: uppercase;
     animation: nudge 1.6s var(--ease) infinite;
+  }
+  .mode {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 999px;
+  }
+  .mode.walk {
+    display: none;
+    margin-top: 8px;
+    padding: 12px 20px;
+    border: 0;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+  .mode.grid {
+    position: absolute;
+    top: 84px;
+    right: var(--gutter);
+    padding: 8px 14px;
+    background: rgb(11 10 9 / 0.6);
+    color: var(--dim);
+    border: 1px solid var(--line-2);
+  }
+  .mode.grid:hover {
+    color: var(--ink);
+  }
+  .why {
+    display: none;
+    margin-top: 12px;
+    color: var(--faint);
+    font-size: 11px;
+  }
+  .still .mode.walk {
+    display: inline-block;
+  }
+  .still .why {
+    display: block;
+  }
+  .still .hint,
+  .still .mode.grid {
+    display: none;
   }
   @keyframes nudge {
     50% { transform: translateY(6px); opacity: 0.6; }
@@ -408,8 +455,33 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
   const reel = [...document.querySelectorAll<HTMLElement>('.reel li')];
   const depth = Number(lobby.dataset.depth);
   const gap = Number(lobby.dataset.gap);
-  // Reduced motion gets the flat grid. `?fly` forces the walk (handy for testing).
-  const still = { matches: matchMedia('(prefers-reduced-motion: reduce)').matches && !new URLSearchParams(location.search).has('fly') };
+  // Start with the flat grid when the visitor asked for reduced motion, or when the browser is
+  // rendering in software (no GPU), where 3D stutters. Either way they can opt in, and we remember it.
+  const softwareGpu = (() => {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl');
+      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+      const r = ext ? String(gl!.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : gl ? '' : 'none';
+      return /swiftshader|basic render|llvmpipe|software|none/i.test(r);
+    } catch {
+      return false;
+    }
+  })();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saved = (() => {
+    try {
+      return localStorage.getItem('lobby-walk');
+    } catch {
+      return null;
+    }
+  })();
+  const forced = new URLSearchParams(location.search).has('fly');
+  const still = { matches: forced ? false : saved ? saved === '0' : reduced || softwareGpu };
+  document.getElementById('why')!.textContent = reduced
+    ? 'Showing the flat view because your device asks for reduced motion.'
+    : softwareGpu
+      ? 'Showing the flat view because your browser has no graphics acceleration, so the walk may stutter.'
+      : '';
   lobby.classList.toggle('still', still.matches);
 
   const segs = [...lobby.querySelectorAll<HTMLElement>('.seg')];
@@ -426,9 +498,13 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
   let target = 0;
   let raf = 0;
 
-  const render = () => {
+  let last = 0;
+  const render = (now: number) => {
     // Ease the camera toward the scroll target so wheel steps feel like a glide, not a jump.
-    cam += (target - cam) * 0.12;
+    // Time-based, so a slow machine still arrives on time instead of crawling.
+    const dt = last ? Math.min(100, now - last) : 16;
+    last = now;
+    cam += (target - cam) * (1 - Math.exp(-dt / 120));
     if (Math.abs(target - cam) < 0.5) cam = target;
     const z = cam - 650; // keep the title just ahead of the lens at the start
     stage.style.setProperty('--cam', `${z}px`);
@@ -453,6 +529,7 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
       el.style.display = d > -2 * gap && d < 7000 ? '' : 'none';
     });
 
+    if (cam === target) last = 0;
     raf = cam === target ? 0 : requestAnimationFrame(render);
   };
 
@@ -469,6 +546,19 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
       const run = lobby.offsetHeight - innerHeight;
       const at = (Number(el.dataset.z) - 900) / depth;
       scrollTo({ top: lobby.offsetTop + Math.max(0, at) * run, behavior: 'smooth' });
+    }),
+  );
+
+  lobby.querySelectorAll<HTMLButtonElement>('.mode').forEach((b) =>
+    b.addEventListener('click', () => {
+      const walk = b.dataset.walk === '1';
+      try {
+        localStorage.setItem('lobby-walk', walk ? '1' : '0');
+      } catch {}
+      still.matches = !walk;
+      lobby.classList.toggle('still', !walk);
+      scrollTo({ top: lobby.offsetTop });
+      if (walk) onScroll();
     }),
   );
 
