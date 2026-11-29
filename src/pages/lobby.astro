@@ -1,0 +1,478 @@
+---
+// "The Lobby": a scroll-driven 3D walk down a cinema corridor past every product poster.
+// Pure CSS 3D (perspective + translateZ) with a small script that maps scroll to camera depth.
+import Base from '../layouts/Base.astro';
+import Poster from '../components/Poster.astro';
+import { getProducts } from '../lib/content';
+import { latestRelease } from '../lib/releases';
+import { url } from '../lib/data';
+
+const products = await getProducts();
+const items = await Promise.all(
+  products.map(async (p) => {
+    const rel = p.data.kind === 'download' ? await latestRelease(p.data.repo, p.data.asset) : null;
+    return { id: p.id, data: p.data, version: rel?.tag };
+  }),
+);
+const GAP = 1400; // px between posters along the corridor
+const depth = (items.length + 1) * GAP; // the exit sits one gap past the last poster
+// The corridor is built from short segments (not one huge plane) so Chrome never rasterizes a
+// 30,000px layer, which blows its GPU tile budget and makes posters render blank.
+const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) => (i - 1) * GAP);
+---
+
+<Base title="The Lobby" description="Walk down the lobby past every product Nikhil Bhatt has built.">
+  <section class="lobby" style={`--n:${items.length + 2}`} data-gap={GAP} data-depth={depth}>
+    <div class="stage">
+      <!-- The corridor is its own 3D layer, painted under the posters, so Chrome never has to depth-sort
+           the huge wall planes against them (that sorting goes wrong and hides the title). -->
+      <div class="world hall-layer" aria-hidden="true">
+        <div class="hall">
+          {
+            segs.map((z) => (
+              <div class="seg" data-z={z}>
+                <span class="floor" />
+                <span class="ceil" />
+                <span class="wall l" />
+                <span class="wall r" />
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <div class="world" id="world">
+
+        <header class="sign" data-z="0">
+          <span class="label">Now showing · {items.length} features</span>
+          <h1>The <em>lobby</em></h1>
+          <p class="mono">Scroll to walk in ↓</p>
+        </header>
+
+        {
+          items.map((p, i) => (
+            <a
+              class:list={['frame', i % 2 ? 'r' : 'l']}
+              href={url(`/products/${p.id}/`)}
+              data-z={(i + 1) * GAP}
+              data-i={i}
+              aria-label={`${p.data.name}: ${p.data.tagline}`}
+            >
+              <span class="light" aria-hidden="true" />
+              <Poster {...p.data} version={p.version} status={p.data.kind === 'coming-soon' ? 'COMING SOON' : 'NOW SHOWING'} />
+              <span class="plate">
+                <b>{p.data.name}</b>
+                <span class="mono">{p.data.genre}</span>
+              </span>
+            </a>
+          ))
+        }
+
+        <a class="exit" href={url('/hire/')} data-z={depth}>
+          <span class="mono">Exit →</span>
+          <strong>Like what you saw?</strong>
+          <span class="cta">Hire me</span>
+        </a>
+      </div>
+
+      <ol class="reel mono" aria-hidden="true">
+        {items.map((p) => <li>{p.data.name}</li>)}
+      </ol>
+      <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+    </div>
+  </section>
+
+  <noscript><p class="wrap"><a href={url('/products/')}>See all products →</a></p></noscript>
+</Base>
+
+<style>
+  .lobby {
+    /* One screen of scroll per stop (title, each poster, exit). */
+    height: calc(var(--n) * 90vh);
+    position: relative;
+  }
+  .stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+    perspective: 900px;
+    perspective-origin: 50% 45%;
+    background: radial-gradient(ellipse 60% 50% at 50% 45%, #1d1712, var(--bg) 75%);
+  }
+  .world {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    /* JS sets --cam (px). Moving the world toward the viewer = camera walking forward. */
+    transform: translate3d(var(--sway, 0px), 0, var(--cam, 0px));
+    will-change: transform;
+  }
+  .world > * {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform-style: preserve-3d;
+  }
+
+  /* ── The corridor: four long planes folded around the camera path ── */
+  .hall {
+    --seg: 1400px;
+    --w: 1700px;
+    --h: 1100px;
+  }
+  .seg,
+  .seg span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-style: preserve-3d;
+  }
+  .seg {
+    transform: translateZ(calc(var(--z) * -1px - var(--seg) / 2));
+  }
+  .seg span {
+    backface-visibility: hidden;
+  }
+  .floor,
+  .ceil {
+    width: var(--w);
+    height: var(--seg);
+    margin-left: calc(var(--w) / -2);
+    margin-top: calc(var(--seg) / -2);
+  }
+  .floor {
+    transform: translateY(calc(var(--h) / 2)) rotateX(90deg);
+    background:
+      linear-gradient(90deg, transparent 47%, rgb(255 181 71 / 0.12) 49.5% 50.5%, transparent 53%),
+      repeating-linear-gradient(0deg, transparent 0 346px, rgb(255 181 71 / 0.16) 346px 350px),
+      linear-gradient(90deg, #120c0c, #3a1414 30% 70%, #120c0c);
+  }
+  .ceil {
+    transform: translateY(calc(var(--h) / -2)) rotateX(-90deg);
+    background:
+      linear-gradient(0deg, transparent 0 calc(50% - 2px), rgb(255 220 160 / 0.55) calc(50% - 2px) 50%, transparent 50%),
+      #0d0b0a;
+  }
+  .wall {
+    width: var(--seg);
+    height: var(--h);
+    margin-left: calc(var(--seg) / -2);
+    margin-top: calc(var(--h) / -2);
+    background:
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.25) 0 2px, transparent 2px 70px),
+      linear-gradient(180deg, #1a130f, #2a1d16 55%, #140e0b);
+  }
+  .wall.l {
+    transform: translateX(calc(var(--w) / -2)) rotateY(90deg);
+  }
+  .wall.r {
+    transform: translateX(calc(var(--w) / 2)) rotateY(-90deg);
+  }
+
+  /* ── Items placed down the corridor. JS sets each one's --z. ── */
+  .sign,
+  .frame,
+  .exit {
+    translate: -50% -50%;
+  }
+  .sign {
+    text-align: center;
+    width: min(90vw, 760px);
+    transform: translateZ(calc(var(--z) * -1px));
+  }
+  .sign h1 {
+    margin: 10px 0;
+    font-size: clamp(64px, 12vw, 150px);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+  }
+  .sign h1 em {
+    font: italic 400 1.05em var(--serif);
+    color: var(--accent);
+  }
+  .sign p {
+    color: var(--dim);
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    animation: nudge 1.6s var(--ease) infinite;
+  }
+  @keyframes nudge {
+    50% { transform: translateY(6px); opacity: 0.6; }
+  }
+
+  .frame {
+    width: 340px;
+    text-decoration: none;
+    /* Posters hang on alternating walls, angled toward the walkway. */
+    --x: -470px;
+    --ry: 28deg;
+    transform: translateX(var(--x)) translateZ(calc(var(--z) * -1px)) rotateY(var(--ry));
+    transform-style: flat;
+  }
+  .frame.r {
+    --x: 470px;
+    --ry: -28deg;
+  }
+  .frame :global(.poster) {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: 0 0 0 10px #0a0807, 0 0 0 12px rgb(255 181 71 / 0.35), 0 60px 90px -30px #000;
+    transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease);
+  }
+  .frame:hover :global(.poster),
+  .frame:focus-visible :global(.poster) {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 10px #0a0807, 0 0 0 12px var(--accent), 0 0 120px -10px rgb(255 181 71 / 0.6);
+  }
+  .light {
+    position: absolute;
+    left: 50%;
+    top: -120px;
+    width: 420px;
+    height: 900px;
+    translate: -50% 0;
+    background: radial-gradient(ellipse 50% 40% at 50% 0, rgb(255 210 140 / 0.22), transparent 70%);
+    pointer-events: none;
+  }
+  .plate {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 26px;
+    padding: 10px 14px;
+    background: #0a0807;
+    border: 1px solid rgb(255 181 71 / 0.3);
+    border-radius: 3px;
+  }
+  .plate b {
+    font-size: 20px;
+    letter-spacing: -0.02em;
+  }
+  .plate .mono {
+    font-size: 10px;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .exit {
+    display: grid;
+    gap: 14px;
+    justify-items: center;
+    text-align: center;
+    text-decoration: none;
+    padding: 50px 70px;
+    border: 2px solid var(--red);
+    border-radius: 10px;
+    background: rgb(255 77 61 / 0.06);
+    box-shadow: 0 0 80px -10px rgb(255 77 61 / 0.5), inset 0 0 40px rgb(255 77 61 / 0.15);
+    transform: translateZ(calc(var(--z) * -1px));
+  }
+  .exit .mono {
+    color: var(--red);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    font-size: 14px;
+    text-shadow: 0 0 12px var(--red);
+  }
+  .exit strong {
+    font-size: 46px;
+    letter-spacing: -0.04em;
+    white-space: nowrap;
+  }
+  .exit .cta {
+    font: 700 14px var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding: 12px 20px;
+    border-radius: 999px;
+  }
+
+  /* ── HUD: which poster you're at, and how far down the hall ── */
+  .reel {
+    position: absolute;
+    left: var(--gutter);
+    bottom: 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--faint);
+    display: grid;
+    gap: 4px;
+  }
+  .reel li {
+    transition: color 0.3s, transform 0.3s var(--ease);
+  }
+  .reel li.on {
+    color: var(--accent);
+    transform: translateX(8px);
+  }
+  .progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--line);
+  }
+  .progress span {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: var(--accent);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+  }
+
+  @media (max-width: 760px) {
+    .stage {
+      perspective: 700px;
+    }
+    .hall {
+      --w: 760px;
+      --h: 900px;
+    }
+    .frame {
+      width: 210px;
+      --x: -200px;
+      --ry: 30deg;
+    }
+    .frame.r {
+      --x: 200px;
+      --ry: -30deg;
+    }
+    .reel {
+      display: none;
+    }
+    .exit {
+      padding: 36px 30px;
+    }
+    .exit strong {
+      font-size: 30px;
+    }
+  }
+
+  /* No flying for people who asked for less motion: lay the posters out flat. */
+  .lobby.still {
+    height: auto;
+  }
+  .still .stage {
+    position: static;
+    height: auto;
+    perspective: none;
+    overflow: visible;
+    padding: 120px var(--gutter) 80px;
+  }
+  .still .world {
+    position: static;
+    transform: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 40px;
+    max-width: var(--max);
+    margin: 0 auto;
+  }
+  .still .world > * {
+    position: static;
+    transform: none !important;
+    translate: none;
+    opacity: 1 !important;
+    visibility: visible !important;
+    width: auto;
+  }
+  .still .hall-layer,
+  .still .hall,
+  .still .reel,
+  .still .progress {
+    display: none;
+  }
+  .still .sign {
+    grid-column: 1 / -1;
+  }
+</style>
+
+<script>
+  const lobby = document.querySelector<HTMLElement>('.lobby')!;
+  const world = document.getElementById('world')!;
+  const stage = lobby.querySelector<HTMLElement>('.stage')!;
+  const items = [...world.querySelectorAll<HTMLElement>('[data-z]')];
+  const reel = [...document.querySelectorAll<HTMLElement>('.reel li')];
+  const depth = Number(lobby.dataset.depth);
+  const gap = Number(lobby.dataset.gap);
+  // Reduced motion gets the flat grid. `?fly` forces the walk (handy for testing).
+  const still = { matches: matchMedia('(prefers-reduced-motion: reduce)').matches && !new URLSearchParams(location.search).has('fly') };
+  lobby.classList.toggle('still', still.matches);
+
+  const segs = [...lobby.querySelectorAll<HTMLElement>('.seg')];
+  [...items, ...segs].forEach((el) => el.style.setProperty('--z', el.dataset.z!));
+
+  // Scroll progress through the section, 0 → 1.
+  const progress = () => {
+    const r = lobby.getBoundingClientRect();
+    const run = lobby.offsetHeight - innerHeight;
+    return Math.min(1, Math.max(0, -r.top / run));
+  };
+
+  let cam = 0;
+  let target = 0;
+  let raf = 0;
+
+  const render = () => {
+    // Ease the camera toward the scroll target so wheel steps feel like a glide, not a jump.
+    cam += (target - cam) * 0.12;
+    if (Math.abs(target - cam) < 0.5) cam = target;
+    const z = cam - 650; // keep the title just ahead of the lens at the start
+    stage.style.setProperty('--cam', `${z}px`);
+    stage.style.setProperty('--sway', `${Math.sin(cam / 900) * 18}px`);
+    lobby.style.setProperty('--p', String(cam / depth));
+
+    // Fade things in out of the dark and out once we've walked past them.
+    let near = -1;
+    items.forEach((el) => {
+      const d = Number(el.dataset.z) - z; // distance ahead of the camera
+      let o = d < 250 ? Math.max(0, (d - 50) / 200) : d > 4500 ? Math.max(0, 1 - (d - 4500) / 1500) : 1;
+      // The opening shot is just the title in an empty hall; posters light up once you start walking.
+      if (el.dataset.i) o *= Math.min(1, cam / 600);
+      el.style.opacity = o.toFixed(3);
+      el.style.visibility = o === 0 ? 'hidden' : 'visible';
+      if (el.dataset.i && d > 300 && d < gap + 300 && near < 0) near = Number(el.dataset.i);
+    });
+    reel.forEach((li, i) => li.classList.toggle('on', i === near));
+    // Only keep the stretch of corridor around the camera alive.
+    segs.forEach((el) => {
+      const d = Number(el.dataset.z) - z;
+      el.style.display = d > -2 * gap && d < 7000 ? '' : 'none';
+    });
+
+    raf = cam === target ? 0 : requestAnimationFrame(render);
+  };
+
+  const onScroll = () => {
+    if (still.matches) return;
+    target = progress() * depth;
+    if (!raf) raf = requestAnimationFrame(render);
+  };
+
+  // Tabbing to a poster scrolls the walk to it.
+  items.forEach((el) =>
+    el.addEventListener('focus', () => {
+      if (still.matches) return;
+      const run = lobby.offsetHeight - innerHeight;
+      const at = (Number(el.dataset.z) - 900) / depth;
+      scrollTo({ top: lobby.offsetTop + Math.max(0, at) * run, behavior: 'smooth' });
+    }),
+  );
+
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  onScroll();
+</script>

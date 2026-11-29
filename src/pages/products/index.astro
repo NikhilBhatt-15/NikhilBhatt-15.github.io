@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import { getProducts } from '../../lib/content';
+import { url } from '../../lib/data';
 
 const products = await getProducts();
 ---
@@ -16,6 +17,7 @@ const products = await getProducts();
         installer, no runtime, no telemetry. Pick one, read how it works, download it, and verify the SHA-256 if
         you like.
       </p>
+      <a class="tour mono" href={url('/lobby/')}>Walk the lobby instead →</a>
     </header>
     <div class="grid">
       {products.map((p) => <ProductCard product={p} />)}
@@ -24,6 +26,18 @@ const products = await getProducts();
 </Base>
 
 <style>
+  .tour {
+    display: inline-block;
+    margin-top: 18px;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .tour:hover {
+    color: var(--ink);
+  }
   .grid {
     margin-top: 72px;
     display: grid;
