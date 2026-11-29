@@ -16,28 +16,30 @@ const items = await Promise.all(
 );
 const GAP = 1400; // px between posters along the corridor
 const depth = (items.length + 1) * GAP; // the exit sits one gap past the last poster
-// The corridor is built from short segments (not one huge plane) so Chrome never rasterizes a
-// 30,000px layer, which blows its GPU tile budget and makes posters render blank.
-const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) => (i - 1) * GAP);
+// The camera only ever moves straight ahead, so the corridor's outline never changes on screen.
+// It's drawn as a flat 2D picture (four triangles meeting at the vanishing point) that the browser
+// paints once. Only small floor stripes and ceiling lights move in 3D, looping every STEP px. This
+// keeps the walk smooth even on machines without graphics acceleration.
+const STEP = 700;
+const marks = Array.from({ length: 12 }, (_, k) => k - 1);
 ---
 
 <Base title="The Lobby" description="Walk down the lobby past every product Nikhil Bhatt has built.">
   <section class="lobby" style={`--n:${items.length + 2}`} data-gap={GAP} data-depth={depth}>
     <div class="stage">
-      <!-- The corridor is its own 3D layer, painted under the posters, so Chrome never has to depth-sort
-           the huge wall planes against them (that sorting goes wrong and hides the title). -->
+      <div class="room" aria-hidden="true">
+        <span class="r-ceil"></span>
+        <span class="r-wall l"></span>
+        <span class="r-wall r"></span>
+        <span class="r-floor"></span>
+        <span class="r-runner"></span>
+        <span class="r-fog"></span>
+      </div>
+      <!-- Moving markers live in their own 3D layer, painted under the posters. -->
       <div class="world hall-layer" aria-hidden="true">
-        <div class="hall">
-          {
-            segs.map((z) => (
-              <div class="seg" data-z={z}>
-                <span class="floor" />
-                <span class="ceil" />
-                <span class="wall l" />
-                <span class="wall r" />
-              </div>
-            ))
-          }
+        <div class="hall" style={`--step:${STEP}px`}>
+          {marks.map((k) => <span class="stripe" style={`--k:${k}`} />)}
+          {marks.map((k) => <span class="lamp" style={`--k:${k}`} />)}
         </div>
       </div>
       <div class="world" id="world">
@@ -94,6 +96,8 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
     position: relative;
   }
   .stage {
+    --w: 1700px;
+    --h: 1100px;
     position: sticky;
     top: 0;
     height: 100vh;
@@ -102,6 +106,9 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
     perspective: 900px;
     perspective-origin: 50% 45%;
     background: radial-gradient(ellipse 60% 50% at 50% 45%, #1d1712, var(--bg) 75%);
+  }
+  .hall-layer {
+    transform: translate3d(var(--sway, 0px), 0, 0) !important;
   }
   .world {
     position: absolute;
@@ -119,58 +126,64 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
   }
 
   /* ── The corridor: four long planes folded around the camera path ── */
-  .hall {
-    --seg: 1400px;
-    --w: 1700px;
-    --h: 1100px;
+  /* ── The corridor, drawn flat. Each surface is a triangle from the vanishing point (50% 45%, the
+     perspective-origin) out through the hall's corners, so it lines up with the 3D markers. ── */
+  .room {
+    position: absolute;
+    inset: 0;
+    transform: translateX(var(--sway, 0px));
   }
-  .seg,
-  .seg span {
+  .room span {
+    position: absolute;
+    inset: 0;
+  }
+  .r-floor {
+    clip-path: polygon(50% 45%, calc(50% - var(--w) * 5) calc(95% + var(--h) * 5), calc(50% + var(--w) * 5) calc(95% + var(--h) * 5));
+    background: linear-gradient(#120808 45%, #2a1211 65%, #3f1716);
+  }
+  .r-runner {
+    clip-path: polygon(50% 45%, calc(50% - 150px) calc(95% + var(--h) * 5), calc(50% + 150px) calc(95% + var(--h) * 5));
+    background: linear-gradient(transparent 45%, rgb(255 181 71 / 0.16));
+  }
+  .r-ceil {
+    clip-path: polygon(50% 45%, calc(50% - var(--w) * 5) calc(95% - var(--h) * 5), calc(50% + var(--w) * 5) calc(95% - var(--h) * 5));
+    background: #0d0b0a;
+  }
+  .r-wall.l {
+    clip-path: polygon(50% 45%, calc(50% - var(--w) * 5) calc(95% - var(--h) * 5), calc(50% - var(--w) * 5) calc(95% + var(--h) * 5));
+    background: linear-gradient(90deg, #2b1f18, #1a1310 30%, #0e0b09 50%);
+  }
+  .r-wall.r {
+    clip-path: polygon(50% 45%, calc(50% + var(--w) * 5) calc(95% - var(--h) * 5), calc(50% + var(--w) * 5) calc(95% + var(--h) * 5));
+    background: linear-gradient(270deg, #2b1f18, #1a1310 30%, #0e0b09 50%);
+  }
+  .r-fog {
+    background: radial-gradient(ellipse 16% 20% at 50% 45%, #0b0a09 35%, rgb(11 10 9 / 0) 100%);
+  }
+
+  /* Looping markers: JS sets --loop (0 → step) and --loopn (0 → 1) so they slide past and wrap
+     seamlessly, dimming with distance. */
+  .hall span {
     position: absolute;
     left: 0;
     top: 0;
-    transform-style: preserve-3d;
-  }
-  .seg {
-    transform: translateZ(calc(var(--z) * -1px - var(--seg) / 2));
-  }
-  .seg span {
     backface-visibility: hidden;
+    --zk: calc(var(--k) * var(--step) * -1 + var(--loop, 0px));
+    opacity: clamp(0, 1 - (var(--k) - var(--loopn, 0)) / 9, 1);
   }
-  .floor,
-  .ceil {
+  .stripe {
     width: var(--w);
-    height: var(--seg);
+    height: 5px;
     margin-left: calc(var(--w) / -2);
-    margin-top: calc(var(--seg) / -2);
+    background: #6a3a1a;
+    transform: translateY(calc(var(--h) / 2 - 2px)) translateZ(var(--zk)) rotateX(90deg);
   }
-  .floor {
-    transform: translateY(calc(var(--h) / 2)) rotateX(90deg);
-    background:
-      linear-gradient(90deg, transparent 47%, rgb(255 181 71 / 0.12) 49.5% 50.5%, transparent 53%),
-      repeating-linear-gradient(0deg, transparent 0 346px, rgb(255 181 71 / 0.16) 346px 350px),
-      linear-gradient(90deg, #120c0c, #3a1414 30% 70%, #120c0c);
-  }
-  .ceil {
-    transform: translateY(calc(var(--h) / -2)) rotateX(-90deg);
-    background:
-      linear-gradient(0deg, transparent 0 calc(50% - 2px), rgb(255 220 160 / 0.55) calc(50% - 2px) 50%, transparent 50%),
-      #0d0b0a;
-  }
-  .wall {
-    width: var(--seg);
-    height: var(--h);
-    margin-left: calc(var(--seg) / -2);
-    margin-top: calc(var(--h) / -2);
-    background:
-      repeating-linear-gradient(90deg, rgb(0 0 0 / 0.25) 0 2px, transparent 2px 70px),
-      linear-gradient(180deg, #1a130f, #2a1d16 55%, #140e0b);
-  }
-  .wall.l {
-    transform: translateX(calc(var(--w) / -2)) rotateY(90deg);
-  }
-  .wall.r {
-    transform: translateX(calc(var(--w) / 2)) rotateY(-90deg);
+  .lamp {
+    width: 300px;
+    height: 14px;
+    margin-left: -150px;
+    background: #f3d9a8;
+    transform: translateY(calc(var(--h) / -2 + 2px)) translateZ(var(--zk)) rotateX(-90deg);
   }
 
   /* ── Items placed down the corridor. JS sets each one's --z. ── */
@@ -267,15 +280,20 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
     width: 100%;
     height: auto;
     border-radius: 4px;
-    box-shadow: 0 0 0 10px #0a0807, 0 0 0 12px rgb(255 181 71 / 0.35), 0 60px 90px -30px #000;
+    box-shadow: 0 0 0 10px #0a0807, 0 0 0 12px rgb(255 181 71 / 0.35);
     transition: transform 0.5s var(--ease), box-shadow 0.5s var(--ease);
   }
   .frame:hover :global(.poster),
   .frame:focus-visible :global(.poster) {
     transform: scale(1.04);
-    box-shadow: 0 0 0 10px #0a0807, 0 0 0 12px var(--accent), 0 0 120px -10px rgb(255 181 71 / 0.6);
+    box-shadow: 0 0 0 10px #0a0807, 0 0 0 12px var(--accent);
+  }
+  /* The film-grain filter inside each poster is costly to repaint at changing sizes; skip it here. */
+  .frame :global(.poster rect[filter]) {
+    display: none;
   }
   .light {
+    display: none;
     position: absolute;
     left: 50%;
     top: -120px;
@@ -316,7 +334,7 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
     border: 2px solid var(--red);
     border-radius: 10px;
     background: rgb(255 77 61 / 0.06);
-    box-shadow: 0 0 80px -10px rgb(255 77 61 / 0.5), inset 0 0 40px rgb(255 77 61 / 0.15);
+    box-shadow: 0 0 0 6px rgb(255 77 61 / 0.12);
     transform: translateZ(calc(var(--z) * -1px));
   }
   .exit .mono {
@@ -384,9 +402,13 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
     .stage {
       perspective: 700px;
     }
-    .hall {
+    .stage {
       --w: 760px;
       --h: 900px;
+    }
+    .lamp {
+      width: 160px;
+      margin-left: -80px;
     }
     .frame {
       width: 210px;
@@ -442,8 +464,20 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
   .still .progress {
     display: none;
   }
-  .still .sign {
+  .still .sign,
+  .still .exit {
     grid-column: 1 / -1;
+  }
+  .still .exit {
+    justify-self: center;
+    margin-top: 40px;
+  }
+  .still .room {
+    display: none;
+  }
+  .still .plate {
+    flex-wrap: wrap;
+    gap: 4px 12px;
   }
 </style>
 
@@ -455,18 +489,7 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
   const reel = [...document.querySelectorAll<HTMLElement>('.reel li')];
   const depth = Number(lobby.dataset.depth);
   const gap = Number(lobby.dataset.gap);
-  // Start with the flat grid when the visitor asked for reduced motion, or when the browser is
-  // rendering in software (no GPU), where 3D stutters. Either way they can opt in, and we remember it.
-  const softwareGpu = (() => {
-    try {
-      const gl = document.createElement('canvas').getContext('webgl');
-      const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-      const r = ext ? String(gl!.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : gl ? '' : 'none';
-      return /swiftshader|basic render|llvmpipe|software|none/i.test(r);
-    } catch {
-      return false;
-    }
-  })();
+  // Visitors who asked for reduced motion start on the flat grid; they can opt in, and we remember it.
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const saved = (() => {
     try {
@@ -476,16 +499,13 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
     }
   })();
   const forced = new URLSearchParams(location.search).has('fly');
-  const still = { matches: forced ? false : saved ? saved === '0' : reduced || softwareGpu };
-  document.getElementById('why')!.textContent = reduced
-    ? 'Showing the flat view because your device asks for reduced motion.'
-    : softwareGpu
-      ? 'Showing the flat view because your browser has no graphics acceleration, so the walk may stutter.'
-      : '';
+  const still = { matches: forced ? false : saved ? saved === '0' : reduced };
+  document.getElementById('why')!.textContent = 'Showing the flat view because your device asks for reduced motion.';
   lobby.classList.toggle('still', still.matches);
 
-  const segs = [...lobby.querySelectorAll<HTMLElement>('.seg')];
-  [...items, ...segs].forEach((el) => el.style.setProperty('--z', el.dataset.z!));
+  items.forEach((el) => el.style.setProperty('--z', el.dataset.z!));
+  const hall = lobby.querySelector<HTMLElement>('.hall')!;
+  const step = parseFloat(hall.style.getPropertyValue('--step'));
 
   // Scroll progress through the section, 0 → 1.
   const progress = () => {
@@ -523,11 +543,9 @@ const segs = Array.from({ length: Math.ceil((depth + 2 * GAP) / GAP) }, (_, i) =
       if (el.dataset.i && d > 300 && d < gap + 300 && near < 0) near = Number(el.dataset.i);
     });
     reel.forEach((li, i) => li.classList.toggle('on', i === near));
-    // Only keep the stretch of corridor around the camera alive.
-    segs.forEach((el) => {
-      const d = Number(el.dataset.z) - z;
-      el.style.display = d > -2 * gap && d < 7000 ? '' : 'none';
-    });
+    const loop = ((z % step) + step) % step;
+    hall.style.setProperty('--loop', `${loop.toFixed(1)}px`);
+    hall.style.setProperty('--loopn', (loop / step).toFixed(3));
 
     if (cam === target) last = 0;
     raf = cam === target ? 0 : requestAnimationFrame(render);
