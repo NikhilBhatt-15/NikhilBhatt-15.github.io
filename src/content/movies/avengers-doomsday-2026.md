@@ -4,7 +4,7 @@ year: 2026
 director: "Anthony & Joe Russo"
 runtime: 150
 watched: 2026-12-23
-# rating: 2.5      # add your stars here (0.5 to 5, in halves)
+rating: 3
 liked: false
 rewatch: false
 favorite: false

@@ -6,7 +6,7 @@
   start: Aug 2026
   end: Present
   points:
-    - Building the platform's AI agent layer end to end as a part-time, contract engineer.
+    - Building the platform's AI agent layer end to end.
     - Building the AI interview product, a real-time voice interviewer on LiveKit (WebRTC) that runs the conversation, handles turn-taking and produces structured evaluations.
   stack: [Python, LiveKit Agents, WebRTC, LLM APIs, Speech-to-text, Text-to-speech]
 
