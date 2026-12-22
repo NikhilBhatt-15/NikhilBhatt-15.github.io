@@ -5,14 +5,14 @@
 #  pop-up again to people who dismissed the old one.
 # ─────────────────────────────────────────────────────────────
 enabled: true
-id: molbhav-premiere
+id: arrakis-premiere
 label: World premiere
-title: Mol-Bhav
-text: Can you out-bargain an AI shopkeeper? Haggle in Hinglish and find the jugaad that breaks its rule.
-image: /products/molbhav-pinky.webp
-cta: Play now
-href: https://molbhav-nikhil.azurewebsites.net/
-more: /products/molbhav/ # "How it works" link (leave empty to hide)
+title: Arrakis
+text: I built the desert from Dune in your browser. Plant a thumper and see what answers.
+image: /theatre/arrakis.webp
+cta: Enter the desert
+href: /arrakis/
+more: # "How it works" link (leave empty to hide)
 delaySeconds: 4
 # Don't show it on these pages (e.g. the product's own page).
 hideOn: [/products/molbhav/, /hire/, /theatre/, /lobby/, /arrakis/]

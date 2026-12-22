@@ -43,6 +43,7 @@ const marquee = products.map((p) => p.data.name.toUpperCase());
       </div>
       <div class="hero-actions">
         <a class="btn primary" href="#now-showing">Now showing ↓</a>
+        <a class="btn" href={url('/arrakis/')}>Summon a sandworm</a>
         <a class="btn" href={url('/about/')}>Full credits</a>
         <a class="btn" href={url('/hire/')}>Hire me</a>
       </div>
@@ -73,6 +74,16 @@ const marquee = products.map((p) => p.data.name.toUpperCase());
       }
     </div>
   </div>
+
+  <!-- ── The desert (/arrakis/) ──────────────────────────── -->
+  <a class="desert-cta" href={url('/arrakis/')}>
+    <img src={url('/theatre/arrakis.webp')} alt="" loading="lazy" />
+    <span class="wrap">
+      <strong>Something lives under this sand</strong>
+      <span class="dc-line">I built Arrakis in your browser. Plant a thumper and wait.</span>
+      <span class="btn primary">Summon the worm</span>
+    </span>
+  </a>
 
   <!-- ── Reel 01: Products ──────────────────────────────── -->
   <section class="reel wrap" id="now-showing" data-reel="01">
@@ -483,6 +494,50 @@ const marquee = products.map((p) => p.data.name.toUpperCase());
     color: var(--dim);
     max-width: 34ch;
     justify-self: end;
+  }
+  .desert-cta {
+    position: relative;
+    display: grid;
+    align-items: end;
+    min-height: clamp(400px, 62vh, 640px);
+    overflow: hidden;
+    color: #fff6e6;
+    text-decoration: none;
+  }
+  .desert-cta img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 1.6s var(--ease);
+  }
+  .desert-cta:hover img {
+    transform: scale(1.03);
+  }
+  .desert-cta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 35%, rgb(34 18 6 / 0.72));
+  }
+  .desert-cta .wrap {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    padding-block: 48px;
+  }
+  .desert-cta strong {
+    font-size: clamp(40px, 7vw, 100px);
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    max-width: 12ch;
+  }
+  .dc-line {
+    font: italic 400 clamp(20px, 2.2vw, 30px)/1.25 var(--serif);
+    margin-bottom: 8px;
   }
   .hero-actions {
     display: flex;

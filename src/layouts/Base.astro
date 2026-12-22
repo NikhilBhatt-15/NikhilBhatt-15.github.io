@@ -27,7 +27,7 @@ const ogImage = new URL(image ?? url('/og.jpg'), Astro.site);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="arrakis">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -42,11 +42,11 @@ const ogImage = new URL(image ?? url('/og.jpg'), Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0b0a09" />
+    <meta name="theme-color" content="#1c120a" />
     <script is:inline>
       document.documentElement.classList.add('js');
       try {
-        if (localStorage.getItem('theme') === 'arrakis') document.documentElement.dataset.theme = 'arrakis';
+        if (localStorage.getItem('theme') === 'classic') delete document.documentElement.dataset.theme;
       } catch {}
     </script>
   </head>

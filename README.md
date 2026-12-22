@@ -25,8 +25,9 @@ install guides), my work history, early projects, notes, and a movie diary.
 - **Screen 2: Arrakis** (`/arrakis/`). A live Dune desert drawn in one WebGL 2 shader. Click the
   sand to plant a thumper and a sandworm answers. Day and night, sound made in the browser, no image
   or model files. Resolution adapts to the visitor's graphics card. Code: `src/scripts/arrakis/`.
-- **Arrakis theme.** The two moons in the nav recolour the whole site and put a small sandworm along
-  the bottom of the window that travels as you scroll (`src/components/Sandworm.astro`).
+- **Arrakis theme.** The default look: spice colours and a small sandworm along the bottom of the
+  window that travels as you scroll (`src/components/Sandworm.astro`). The two moons in the nav switch
+  back to the original cinema look, and the choice is remembered.
 - **Director's notes.** A Markdown blog with RSS.
 - **Hire me.** Freelance services, process and FAQ, plus a weekend-call booker that works
   without a backend. Slots show in the visitor's time zone, and the request goes out as a

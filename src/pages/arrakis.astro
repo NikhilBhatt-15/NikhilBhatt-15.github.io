@@ -25,7 +25,6 @@ const letters = [90, 180, 0, -90];
       <button type="button" id="plant">Plant a thumper</button>
       <button type="button" id="night" aria-pressed="false">Nightfall</button>
       <button type="button" id="sound" aria-pressed="false">Sound</button>
-      <a href={url('/theatre/')}>Leave for Screen 1</a>
     </div>
     </div>
 
@@ -36,7 +35,7 @@ const letters = [90, 180, 0, -90];
       </blockquote>
       <div class="acts">
         <button type="button" class="btn primary" id="again">Go back to the desert</button>
-        <button type="button" class="btn" id="spice">Turn the whole site to Arrakis</button>
+        <a class="btn" href={url('/#now-showing')}>See what else I built</a>
       </div>
     </div>
   </section>
@@ -161,8 +160,7 @@ const letters = [90, 180, 0, -90];
     gap: 8px;
     transition: opacity 0.6s;
   }
-  .bar button,
-  .bar a {
+  .bar button {
     pointer-events: auto;
     font: 500 14px/1 var(--display);
     color: #fff6e6;
@@ -173,8 +171,7 @@ const letters = [90, 180, 0, -90];
     cursor: pointer;
     text-decoration: none;
   }
-  .bar button:hover,
-  .bar a:hover {
+  .bar button:hover {
     background: rgb(38 22 10 / 0.8);
   }
   .bar button[aria-pressed='true'] {
@@ -265,7 +262,6 @@ const letters = [90, 180, 0, -90];
 
 <script>
   import { createDesert, type Phase } from '../scripts/arrakis/desert';
-  import { setArrakis } from '../scripts/arrakis/theme';
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const root = document.querySelector<HTMLElement>('.desert')!;
@@ -335,11 +331,6 @@ const letters = [90, 180, 0, -90];
       d.setNight(on);
     });
     $('again').addEventListener('click', () => d.reset());
-    $('spice').addEventListener('click', () => {
-      setArrakis(true);
-      d.reset();
-      document.querySelector('.how')!.scrollIntoView();
-    });
     if (import.meta.env.DEV) Object.assign(window, { desert: d });
   }
 </script>

@@ -1,4 +1,5 @@
-// The site-wide Arrakis theme: `data-theme="arrakis"` on <html>, remembered between pages.
+// The site-wide Arrakis theme: `data-theme="arrakis"` on <html>. It is the default (set in Base.astro);
+// a visitor who switches it off gets the original cinema look, remembered as 'classic'.
 const root = document.documentElement;
 export const isArrakis = () => root.dataset.theme === 'arrakis';
 
@@ -9,7 +10,7 @@ export function setArrakis(on: boolean) {
     dispatchEvent(new Event('arrakis'));
   };
   try {
-    on ? localStorage.setItem('theme', 'arrakis') : localStorage.removeItem('theme');
+    localStorage.setItem('theme', on ? 'arrakis' : 'classic');
   } catch {}
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The new look rises over the old one as a dune (keyframes in global.css).
