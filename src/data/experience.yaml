@@ -1,6 +1,6 @@
 # Order doesn't matter: the site sorts by date ("Present" first). Each entry needs a unique id.
 - id: hiringbazaar
-  role: Software Engineer (part-time)
+  role: AI Engineer
   company: Hiring Bazaar AI
   location: Remote
   start: Aug 2026

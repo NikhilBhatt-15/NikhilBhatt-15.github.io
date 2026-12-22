@@ -1,0 +1,345 @@
+---
+// Screen 2: Arrakis. A live desert drawn in one WebGL shader (src/scripts/arrakis).
+// Click the sand to plant a thumper; about ten seconds later, something answers.
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/data';
+// The four letters of the title are one arch, turned.
+const letters = [90, 180, 0, -90];
+---
+
+<Base title="Arrakis" description="A live desert, drawn in code. Plant a thumper and see what answers." image={url('/theatre/arrakis.webp')}>
+  <section class="desert" data-phase="idle">
+    <canvas id="desert" aria-label="A desert at dusk. A lone figure stands on the crest of a dune."></canvas>
+    <img class="flat" src={url('/theatre/arrakis.webp')} alt="Dunes at dusk with a lone figure on a crest" hidden />
+
+    <h1 aria-label="Dune">
+      {letters.map((r) => (
+        <svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="M-36 40 V2 A36 36 0 0 1 36 2 V40" transform={`rotate(${r})`} /></svg>
+      ))}
+    </h1>
+
+    <div class="foot">
+    <p class="hint" id="hint" role="status">Click the sand to plant a thumper.</p>
+
+    <div class="bar">
+      <button type="button" id="plant">Plant a thumper</button>
+      <button type="button" id="night" aria-pressed="false">Nightfall</button>
+      <button type="button" id="sound" aria-pressed="false">Sound</button>
+      <a href={url('/theatre/')}>Leave for Screen 1</a>
+    </div>
+    </div>
+
+    <div class="after" id="after" hidden>
+      <blockquote>
+        “Fear is the mind-killer.”
+        <cite>Frank Herbert, Dune</cite>
+      </blockquote>
+      <div class="acts">
+        <button type="button" class="btn primary" id="again">Go back to the desert</button>
+        <button type="button" class="btn" id="spice">Turn the whole site to Arrakis</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="how wrap">
+    <h2>There are no pictures up there</h2>
+    <div class="cols">
+      <p>
+        The dunes are maths. Each one has a long windward climb, a sharp crest and a steep slip face, the way wind
+        really builds them. Every pixel sends a ray across the sand to find out what it hits and whether the sun
+        reaches it.
+      </p>
+      <p>
+        The sparkle is a trick from the game <cite>Journey</cite>: every grain is a tiny mirror with its own tilt, and
+        only a few catch the sun at once. The worm is a tube bent around an arc, with rings, plates and three rows of
+        teeth.
+      </p>
+      <p>
+        The wind, the thumper and the roar are made in your browser too. If your device struggles, the picture softens
+        so the motion stays smooth. After nightfall, look for the mouse on the second moon.
+      </p>
+    </div>
+    <p class="fan">A fan tribute to Frank Herbert's Dune. Not affiliated with the films or the Herbert estate.</p>
+  </section>
+</Base>
+
+<style>
+  /* The site's vignette leaves a visible oval on a bright sky, so this page has its own shading. */
+  :global(body:has(.desert))::after {
+    display: none;
+  }
+  .desert::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(rgb(30 16 6 / 0.62), transparent 22%, transparent 72%, rgb(30 16 6 / 0.5));
+  }
+  .desert > :not(canvas, .flat) {
+    z-index: 2;
+  }
+  :global(body:has(.desert) .nav:not(.scrolled) :is(nav a, .nav-cv, .moons)) {
+    color: #f3e3c8;
+  }
+  .desert {
+    position: relative;
+    height: 100vh;
+    height: 100svh;
+    min-height: 460px;
+    overflow: hidden;
+    background: #8d6f4e;
+    color: #fff6e6;
+    user-select: none;
+  }
+  canvas,
+  .flat {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .flat[hidden] {
+    display: none;
+  }
+  .desert[data-phase='idle'] canvas {
+    cursor: crosshair;
+  }
+  h1 {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: clamp(96px, 17vh, 190px);
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    gap: clamp(26px, 7.5vw, 124px);
+    pointer-events: none;
+    transition: opacity 1.4s, filter 1.4s;
+  }
+  h1 svg {
+    width: clamp(38px, 6.6vw, 104px);
+    overflow: visible;
+  }
+  h1 path {
+    fill: none;
+    stroke: #fff6e6;
+    stroke-width: 9;
+  }
+  /* The title blows away like sand once the thumper starts. */
+  .desert:not([data-phase='idle']) h1 {
+    opacity: 0;
+    filter: blur(14px);
+  }
+  .foot {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 34px;
+    display: grid;
+    gap: 26px;
+    pointer-events: none;
+  }
+  .hint {
+    margin: 0;
+    min-height: 1.2em;
+    text-align: center;
+    font: italic 400 clamp(21px, 2.2vw, 30px)/1.2 var(--serif);
+    text-shadow: 0 1px 14px rgb(40 20 5 / 0.75);
+    pointer-events: none;
+    transition: opacity 0.6s;
+  }
+  .hint:empty {
+    opacity: 0;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.6s;
+  }
+  .bar button,
+  .bar a {
+    pointer-events: auto;
+    font: 500 14px/1 var(--display);
+    color: #fff6e6;
+    background: rgb(38 22 10 / 0.5);
+    border: 1px solid rgb(255 240 215 / 0.28);
+    border-radius: 3px;
+    padding: 12px 16px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .bar button:hover,
+  .bar a:hover {
+    background: rgb(38 22 10 / 0.8);
+  }
+  .bar button[aria-pressed='true'] {
+    background: #fff0d7;
+    color: #2a180a;
+  }
+  .bar button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .desert[data-phase='breach'] .bar,
+  .desert[data-phase='swallowed'] .bar {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .after {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 36px;
+    padding: 24px;
+    text-align: center;
+    animation: surface 1.6s 0.5s both;
+  }
+  .after[hidden] {
+    display: none;
+  }
+  @keyframes surface {
+    from { opacity: 0; filter: blur(8px); }
+  }
+  .after blockquote {
+    margin: 0;
+    font: 400 clamp(38px, 6.4vw, 92px)/1 var(--serif);
+    letter-spacing: -0.02em;
+  }
+  .after cite {
+    display: block;
+    margin-top: 18px;
+    font: 400 16px var(--display);
+    letter-spacing: 0;
+    color: #c9b290;
+  }
+  .acts {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .acts .btn {
+    cursor: pointer;
+    color: #fff6e6;
+    background: none;
+  }
+  .acts .primary {
+    background: #e5a45c;
+    border-color: #e5a45c;
+    color: #21130a;
+  }
+
+  .how {
+    padding-top: clamp(64px, 10vw, 130px);
+  }
+  .how h2 {
+    margin: 0 0 32px;
+    font-size: clamp(34px, 5vw, 68px);
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    max-width: 14ch;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px 44px;
+    color: #ddd6cb;
+  }
+  .cols p {
+    margin: 0;
+    max-width: 52ch;
+  }
+  .fan {
+    margin-top: 40px;
+    font-size: 14px;
+    color: var(--dim);
+  }
+</style>
+
+<script>
+  import { createDesert, type Phase } from '../scripts/arrakis/desert';
+  import { setArrakis } from '../scripts/arrakis/theme';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const root = document.querySelector<HTMLElement>('.desert')!;
+  const canvas = $<HTMLCanvasElement>('desert');
+  const hint = $('hint');
+  const plant = $<HTMLButtonElement>('plant');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const lines: Record<Phase, string> = {
+    idle: 'Click the sand to plant a thumper.',
+    calling: '',
+    silence: 'It stopped.',
+    breach: '',
+    swallowed: '',
+  };
+  let wormsign = 0;
+  const onPhase = (p: Phase) => {
+    root.dataset.phase = p;
+    hint.textContent = lines[p];
+    plant.disabled = p !== 'idle';
+    $('after').hidden = p !== 'swallowed';
+    clearTimeout(wormsign);
+    if (p === 'calling') wormsign = window.setTimeout(() => (hint.textContent = 'Wormsign.'), 4200);
+    if (p === 'swallowed') $('again').focus({ preventScroll: true });
+  };
+
+  let desert: ReturnType<typeof createDesert> = null;
+  try {
+    desert = createDesert(canvas, { still, onPhase });
+  } catch (e) {
+    console.error(e);
+  }
+
+  if (!desert) {
+    // No WebGL 2: show the still and explain.
+    canvas.hidden = true;
+    root.querySelector<HTMLElement>('.flat')!.hidden = false;
+    hint.textContent = 'Your browser can’t draw the live desert, so here is a still from it.';
+    ['plant', 'night', 'sound'].forEach((id) => ($(id).hidden = true));
+  } else {
+    const d = desert;
+    const soundBtn = $('sound');
+    let choseSound = false;
+    const setSound = (on: boolean) => {
+      d.sound.set(on);
+      soundBtn.setAttribute('aria-pressed', String(on));
+    };
+    const call = (u?: number, v?: number) => {
+      // Planting is a click, so the browser allows sound. Respect it if they switched it off.
+      if (!choseSound) setSound(true);
+      d.plant(u, v);
+    };
+    canvas.addEventListener('click', (e) => {
+      const r = canvas.getBoundingClientRect();
+      if (d.phase === 'idle') call((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    });
+    plant.addEventListener('click', () => call());
+    root.addEventListener('pointermove', (e) => d.look((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1));
+    soundBtn.addEventListener('click', () => {
+      choseSound = true;
+      setSound(!d.sound.on);
+    });
+    $('night').addEventListener('click', (e) => {
+      const b = e.currentTarget as HTMLElement;
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      d.setNight(on);
+    });
+    $('again').addEventListener('click', () => d.reset());
+    $('spice').addEventListener('click', () => {
+      setArrakis(true);
+      d.reset();
+      document.querySelector('.how')!.scrollIntoView();
+    });
+    if (import.meta.env.DEV) Object.assign(window, { desert: d });
+  }
+</script>

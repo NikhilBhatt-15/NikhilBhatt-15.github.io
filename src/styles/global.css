@@ -218,6 +218,51 @@ pre code {
   }
 }
 
+/* ── Arrakis theme (the two moons in the nav) ─────────────── */
+[data-theme='arrakis'] {
+  --bg: #1c120a;
+  --bg-2: #271a0f;
+  --bg-3: #342315;
+  --ink: #f6e6cb;
+  --dim: #c0a582;
+  --faint: #8f7555;
+  --line: rgb(246 214 165 / 0.14);
+  --line-2: rgb(246 214 165 / 0.28);
+  --accent: #e5a45c; /* spice */
+  --accent-ink: #21130a;
+  --red: #4c9dff; /* the blue of spice-stained eyes */
+}
+[data-theme='arrakis'] body {
+  background: radial-gradient(ellipse 120% 70% at 75% 0, #4a2f18, transparent 70%) fixed, var(--bg);
+}
+[data-theme='arrakis'] ::selection {
+  background: #4c9dff;
+  color: #06101f;
+}
+/* Switching themes: the new page rises over the old one behind the edge of a dune. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: dune-rise 1.3s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+@keyframes dune-rise {
+  from { clip-path: polygon(0 118%, 14% 113%, 30% 104%, 38% 101%, 44% 109%, 56% 116%, 72% 110%, 84% 106%, 90% 112%, 100% 118%, 100% 130%, 0 130%); }
+  to { clip-path: polygon(0 -2%, 14% -9%, 30% -22%, 38% -28%, 44% -16%, 56% -4%, 72% -12%, 84% -18%, 90% -8%, 100% -2%, 100% 130%, 0 130%); }
+}
+
+/* ── Spoilers in reviews: blurred until clicked ───────────── */
+.spoiler:not(.shown) {
+  filter: blur(7px);
+  cursor: pointer;
+  user-select: none;
+}
+.spoiler {
+  transition: filter 0.4s;
+}
+
 /* ── Chips, buttons ──────────────────────────────────────── */
 .chips {
   display: flex;

@@ -1,0 +1,139 @@
+---
+// Arrakis theme only: a strip of sand along the bottom of the window with a worm in it.
+// The worm's place in the sand is how far down the page you are. It surfaces when you scroll.
+---
+
+<canvas class="worm" aria-hidden="true"></canvas>
+
+<style>
+  .worm {
+    display: none;
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 90px;
+    z-index: 45;
+    pointer-events: none;
+  }
+  :global([data-theme='arrakis']) .worm {
+    display: block;
+  }
+  /* The desert page has the real thing. */
+  :global(body:has(.desert)) .worm {
+    display: none;
+  }
+</style>
+
+<script>
+  import { isArrakis } from '../scripts/arrakis/theme';
+
+  const c = document.querySelector<HTMLCanvasElement>('.worm')!;
+  const g = c.getContext('2d')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SEGMENTS = 30;
+  const GAP = 5.2;
+  let W = 0;
+  let x = 0; // head position, px
+  let dir = 1;
+  let up = 0; // 0 buried, 1 fully surfaced
+  let last = 0;
+  let raf = 0;
+
+  const ground = (px: number) => 73 + Math.sin(px * 0.006) * 5 + Math.sin(px * 0.017 + 1) * 2.5;
+  const target = () => {
+    const run = document.documentElement.scrollHeight - innerHeight;
+    return 60 + (run > 0 ? Math.min(1, scrollY / run) : 0) * (W - 120);
+  };
+  const size = () => {
+    const d = Math.min(devicePixelRatio, 2);
+    W = innerWidth;
+    c.width = W * d;
+    c.height = 90 * d;
+    g.setTransform(d, 0, 0, d, 0, 0);
+  };
+  const draw = () => {
+    g.clearRect(0, 0, W, 90);
+    // Body first, so the sand covers whatever is below ground.
+    for (let i = SEGMENTS; i >= 0; i--) {
+      const s = i * GAP;
+      const sx = x - dir * s;
+      const arch = Math.sin(s * 0.052 + 0.55) * 31 * Math.exp(-s * 0.006);
+      const y = ground(sx) + 11 - (arch + 8) * up;
+      const r = 9.5 * Math.min(1, 0.72 + i * 0.09) * (1 - i / (SEGMENTS * 1.5));
+      const lit = g.createLinearGradient(0, y - r, 0, y + r);
+      lit.addColorStop(0, i % 2 ? '#b98e60' : '#94693f');
+      lit.addColorStop(1, '#2e1a0d');
+      g.fillStyle = lit;
+      g.beginPath();
+      g.arc(sx, y, r, 0, 7);
+      g.fill();
+      if (i === 0 && up > 0.05) {
+        // The open mouth, ringed with teeth.
+        g.save();
+        g.translate(x + dir * 4, y - 1);
+        g.scale(0.62, 1);
+        g.fillStyle = '#150a05';
+        g.beginPath();
+        g.arc(0, 0, r * 0.88, 0, 7);
+        g.fill();
+        g.strokeStyle = '#ecd9b8';
+        g.lineWidth = 1;
+        g.beginPath();
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * 6.283;
+          g.moveTo(Math.cos(a) * r * 0.88, Math.sin(a) * r * 0.88);
+          g.lineTo(Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.42);
+        }
+        g.stroke();
+        g.restore();
+      }
+    }
+    // Sand, with a raised ridge over the worm even while it is buried.
+    const sand = g.createLinearGradient(0, 60, 0, 90);
+    sand.addColorStop(0, '#c08c55');
+    sand.addColorStop(1, '#5b3a1e');
+    g.fillStyle = sand;
+    g.beginPath();
+    g.moveTo(0, 90);
+    for (let px = 0; px <= W + 4; px += 4) {
+      const d = (px - x) * dir;
+      const ridge = 6 * (d > 0 ? Math.exp(-(d * d) / 160) : Math.exp(d / 46));
+      g.lineTo(px, ground(px) - ridge * (1 - up * 0.4));
+    }
+    g.lineTo(W, 90);
+    g.fill();
+  };
+  const tick = (now: number) => {
+    const dt = last ? Math.min(64, now - last) / 1000 : 0.016;
+    last = now;
+    const to = target();
+    const before = x;
+    x += (to - x) * (1 - Math.exp(-dt * 5));
+    const v = Math.abs(x - before) / dt;
+    if (Math.abs(to - x) > 1.5) dir = Math.sign(to - x);
+    up += (Math.min(1, v / 70) - up) * (1 - Math.exp(-dt * (v > 20 ? 7 : 2.4)));
+    draw();
+    if (Math.abs(to - x) > 0.4 || up > 0.01) raf = requestAnimationFrame(tick);
+    else raf = last = 0;
+  };
+  const wake = () => {
+    if (!isArrakis()) return;
+    if (reduced) {
+      x = target();
+      up = 0;
+      return draw();
+    }
+    raf ||= requestAnimationFrame(tick);
+  };
+  const begin = () => {
+    if (!isArrakis()) return;
+    size();
+    x = target();
+    draw();
+  };
+  addEventListener('scroll', wake, { passive: true });
+  addEventListener('resize', begin);
+  addEventListener('arrakis', begin);
+  begin();
+</script>

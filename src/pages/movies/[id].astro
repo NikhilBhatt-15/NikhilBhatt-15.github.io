@@ -93,6 +93,27 @@ const bg = m.backdrop ?? m.poster;
   </article>
 </Base>
 
+<script>
+  // <span class="spoiler">…</span> in a review stays blurred until it's clicked.
+  document.querySelectorAll<HTMLElement>('.spoiler').forEach((s) => {
+    const words = [...s.childNodes];
+    const cover = () => {
+      s.setAttribute('role', 'button');
+      s.setAttribute('aria-label', 'Spoiler. Activate to read.');
+      s.title = 'Spoiler: click to read';
+      s.tabIndex = 0;
+    };
+    const show = () => {
+      s.classList.add('shown');
+      ['role', 'aria-label', 'title', 'tabindex'].forEach((a) => s.removeAttribute(a));
+      s.replaceChildren(...words);
+    };
+    cover();
+    s.addEventListener('click', show, { once: true });
+    s.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), show()));
+  });
+</script>
+
 <style>
   .hero {
     position: absolute;

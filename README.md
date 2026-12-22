@@ -22,6 +22,11 @@ install guides), my work history, early projects, notes, and a movie diary.
   of learning-era projects.
 - **The watchlist.** A Letterboxd-style movie diary with half-star ratings, likes,
   rewatches, film of the month/week, Favourite Four, stats and a ratings histogram.
+- **Screen 2: Arrakis** (`/arrakis/`). A live Dune desert drawn in one WebGL 2 shader. Click the
+  sand to plant a thumper and a sandworm answers. Day and night, sound made in the browser, no image
+  or model files. Resolution adapts to the visitor's graphics card. Code: `src/scripts/arrakis/`.
+- **Arrakis theme.** The two moons in the nav recolour the whole site and put a small sandworm along
+  the bottom of the window that travels as you scroll (`src/components/Sandworm.astro`).
 - **Director's notes.** A Markdown blog with RSS.
 - **Hire me.** Freelance services, process and FAQ, plus a weekend-call booker that works
   without a backend. Slots show in the visitor's time zone, and the request goes out as a
@@ -83,6 +88,8 @@ Common moves:
 - **Hide something:** `draft: true`. Drafts show on `npm run dev` but not on the live site.
 - **Write a review:** put it under the `---` in the movie's file. Leave it empty to just
   log the watch.
+- **Hide a spoiler:** wrap it in `<span class="spoiler">…</span>` in a review. It stays blurred
+  until clicked.
 - **Meeting hours:** `meetings:` in `freelance.yaml` (days, from/to, slot length, time zone).
   Bookings arrive as a Google Calendar invite or an email. For instant self-booking, make a free
   Cal.com event and put its link in `calLink`. The page then embeds it.

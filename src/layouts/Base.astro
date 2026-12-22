@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { profile, url } from '../lib/data';
 import Credits from '../components/Credits.astro';
 import Spotlight from '../components/Spotlight.astro';
+import Sandworm from '../components/Sandworm.astro';
 
 interface Props {
   title?: string;
@@ -44,6 +45,9 @@ const ogImage = new URL(image ?? url('/og.jpg'), Astro.site);
     <meta name="theme-color" content="#0b0a09" />
     <script is:inline>
       document.documentElement.classList.add('js');
+      try {
+        if (localStorage.getItem('theme') === 'arrakis') document.documentElement.dataset.theme = 'arrakis';
+      } catch {}
     </script>
   </head>
   <body>
@@ -93,6 +97,9 @@ const ogImage = new URL(image ?? url('/og.jpg'), Astro.site);
         </nav>
         <a class="nav-cv" href={url(profile.resume)} download>Résumé ↓</a>
         <a class="nav-cta" href={url('/hire/')} aria-current={path.startsWith('/hire/') ? 'page' : undefined}>Hire me</a>
+        <button class="moons" type="button" data-arrakis aria-pressed="false" aria-label="Arrakis theme" title="Arrakis theme">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="13.5" r="6.5" /><circle cx="19" cy="6" r="3" /></svg>
+        </button>
         <button class="menu" aria-expanded="false" aria-controls="mobile-nav" aria-label="Menu">
           <span></span><span></span>
         </button>
@@ -110,6 +117,7 @@ const ogImage = new URL(image ?? url('/og.jpg'), Astro.site);
 
     <Credits />
     <Spotlight />
+    <Sandworm />
 
     <div class="hud mono" aria-hidden="true">
       <span class="hud-dot"></span>
@@ -189,6 +197,34 @@ const ogImage = new URL(image ?? url('/og.jpg'), Astro.site);
       .nav-cta:hover {
         background: var(--ink);
         color: var(--bg);
+      }
+      /* Two moons: switches the site to the Arrakis theme. */
+      .moons {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        margin-inline: -8px;
+        background: none;
+        border: 0;
+        color: var(--dim);
+        cursor: pointer;
+      }
+      .moons svg {
+        width: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+      }
+      .moons:hover {
+        color: var(--ink);
+      }
+      .moons[aria-pressed='true'] {
+        color: var(--accent);
+      }
+      .moons[aria-pressed='true'] svg {
+        fill: currentColor;
       }
       .menu {
         display: none;
@@ -344,6 +380,15 @@ const ogImage = new URL(image ?? url('/og.jpg'), Astro.site);
     </style>
 
     <script>
+      import { isArrakis, setArrakis } from '../scripts/arrakis/theme';
+
+      // ── Arrakis theme switch
+      const moons = document.querySelector<HTMLButtonElement>('[data-arrakis]')!;
+      const showTheme = () => moons.setAttribute('aria-pressed', String(isArrakis()));
+      moons.addEventListener('click', () => setArrakis(!isArrakis()));
+      addEventListener('arrakis', showTheme);
+      showTheme();
+
       // ── Nav state + mobile menu
       const nav = document.querySelector('.nav')!;
       const menu = document.querySelector<HTMLButtonElement>('.menu')!;

@@ -142,6 +142,14 @@ const reel = products.map((p) => ({
     </div>
   </section>
 
+  <a class="screen2 wrap" href={url('/arrakis/')}>
+    <img src={url('/theatre/arrakis.webp')} alt="" loading="lazy" />
+    <span class="s2-copy">
+      <strong>Screen 2 is a desert</strong>
+      <span>Plant a thumper. Wait.</span>
+    </span>
+  </a>
+
   <p class="back wrap mono"><a href={url('/lobby/')}>← Back to the lobby</a></p>
 </Base>
 
@@ -434,6 +442,34 @@ const reel = products.map((p) => ({
     text-transform: uppercase;
     min-width: 14ch;
     text-align: center;
+  }
+  .screen2 {
+    position: relative;
+    display: block;
+    margin-top: 40px;
+    text-decoration: none;
+    color: #fff6e6;
+  }
+  .screen2 img {
+    width: 100%;
+    height: clamp(220px, 34vw, 420px);
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  .s2-copy {
+    position: absolute;
+    left: calc(var(--gutter) + clamp(18px, 3vw, 40px));
+    bottom: clamp(16px, 3vw, 36px);
+    display: grid;
+    text-shadow: 0 1px 18px rgb(40 20 5 / 0.8);
+  }
+  .s2-copy strong {
+    font-size: clamp(30px, 5vw, 66px);
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  .s2-copy > span {
+    font: italic 400 clamp(19px, 2vw, 28px) var(--serif);
   }
   .back {
     padding-top: 24px;
