@@ -83,7 +83,7 @@ content:
           - name: motif
             label: Motif
             type: select
-            options: { values: [stack, lens, nib, runner, seats, jet, tag, seek] }
+            options: { values: [stack, lens, nib, runner, seats, jet, tag, seek, bakbak] }
       - name: demo
         label: Interactive demo (Try it live)
         type: select

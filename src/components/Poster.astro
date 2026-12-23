@@ -211,6 +211,30 @@ const codeLines = [
       )
     }
     {
+      motif === 'bakbak' && (
+        <g>
+          <path d="M92 210 C 40 214, 34 160, 60 136" stroke={ink} stroke-width="11" />
+          <path d="M308 210 C 360 206, 366 152, 340 124" stroke={ink} stroke-width="11" />
+          <path d="M160 316 V 352 M240 316 V 352" stroke={ink} stroke-width="11" />
+          <ellipse cx="150" cy="356" rx="22" ry="11" fill={accent} stroke={ink} stroke-width="5" />
+          <ellipse cx="250" cy="356" rx="22" ry="11" fill={accent} stroke={ink} stroke-width="5" />
+          <circle cx="60" cy="132" r="16" fill={ink} stroke="none" />
+          <circle cx="340" cy="120" r="16" fill={ink} stroke="none" />
+          <rect x="92" y="92" width="216" height="226" rx="56" fill={accent} stroke="none" />
+          {[158, 242].map((x) => (
+            <g>
+              <ellipse cx={x} cy="180" rx="34" ry="39" fill="#fff" stroke={bg} stroke-width="7" />
+              <circle cx={x + 5} cy="185" r="16" fill={bg} stroke="none" />
+              <circle cx={x + 11} cy="178" r="5.5" fill="#fff" stroke="none" />
+            </g>
+          ))}
+          <path d="M124 122 L184 136 M276 122 L216 136" stroke={bg} stroke-width="13" />
+          <path d="M156 246 Q200 260 244 246 Q200 326 156 246Z" fill="#6d0f2d" stroke={bg} stroke-width="7" />
+          <path d="M180 276 Q200 262 220 276 Q200 294 180 276Z" fill="#ff6f91" stroke="none" />
+        </g>
+      )
+    }
+    {
       motif === 'tag' && (
         <g>
           <path d="M120 60 C 150 20, 250 20, 262 86" stroke={ink} stroke-opacity="0.5" stroke-width="2.5" />

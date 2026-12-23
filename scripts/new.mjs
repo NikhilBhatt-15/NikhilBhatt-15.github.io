@@ -171,7 +171,7 @@ asset: "*.exe"        # which release file the download button uses
 platform: Windows 10/11
 language: Rust
 genre: Utility
-poster: { bg: '#111111', ink: '#f1ebe1', accent: '#ffb547', motif: lens }   # motifs: stack lens nib runner seats jet
+poster: { bg: '#111111', ink: '#f1ebe1', accent: '#ffb547', motif: lens }   # motifs: stack lens nib runner seats jet bakbak
 install:
   - Download it with the button above and run it.
 usage: []
