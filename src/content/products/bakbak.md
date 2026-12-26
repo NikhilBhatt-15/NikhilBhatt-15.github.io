@@ -12,12 +12,13 @@ language: JavaScript
 genre: AI toy · Comedy
 poster: { bg: '#07363b', ink: '#fff8e3', accent: '#ffd21f', motif: bakbak }
 screenshots:
-  - { src: /products/bakbak-fight.webp, alt: 'A split-screen fight: an alarm clock against a polka-dot chappal, with the current line in Hindi below' }
-  - { src: /products/bakbak-clock.webp, alt: 'Alarm Uncle, a brass alarm clock with a face, arms and legs, complaining about being slapped every morning' }
-  - { src: /products/bakbak-broom.webp, alt: 'Jhaadu ji, a green hand broom who feels remembered only at Diwali' }
-  - { src: /products/bakbak-home.webp, alt: 'The Bakbak start screen, with buttons to open the camera, try a demo or watch a fight' }
+  - { src: /products/bakbak-home.webp, alt: 'The Bakbak start screen: a Kolhapuri chappal, a pressure cooker and an alarm clock with cartoon faces standing on a pink shelf' }
+  - { src: /products/bakbak-cooker.webp, alt: 'Cooker Kumar, a pressure cooker with a face, arms and legs, annoyed about burnt dal' }
+  - { src: /products/bakbak-chai.webp, alt: 'Chai Bhaiya, a clay cup of chai who suspects you of seeing green tea' }
+  - { src: /products/bakbak-fight.webp, alt: 'A split-screen fight between an alarm clock and a chappal, with the current line in Hindi below' }
 usage:
-  - 'Open the site and tap **Open camera**, then tap any object. No camera? **Use a photo** or **Try a demo**.'
+  - 'Tap a character on the shelf to hear it, or **drag one onto another** to start a fight.'
+  - 'Open the site and tap **Open camera**, then tap any object. No camera? **Use a photo**, or drop one onto the page.'
   - 'Listen to the roast, then **answer back** by typing or speaking. It stays in character.'
   - 'Tap **Start a fight** and pick a second object. They argue in split screen, and you decide who is right.'
   - 'Tap **Make video** to get a vertical clip with the face, voice and captions, ready to share.'
@@ -38,6 +39,10 @@ dal is.
 - **One request, a whole performance.** Gemini gets the photo and returns structured JSON: what the
   object is, where it sits in the frame, its personality, and each sentence with its own mood and
   sound effect. A fight comes back with both endings already written, so picking a winner is instant.
+- **Casual, current Hindi.** The prompt pushes everyday Hinglish over textbook Hindi, and sometimes offers
+  a couple of current memes from a hand-researched list that switches itself off when it gets old.
+- **The shelf has physics.** Characters fall in, squash when they land, watch your pointer, can be thrown
+  around, and hop back home.
 - **The voice runs on your device.** eSpeak NG turns Hindi text into phonemes and a Piper voice
   model speaks them through WebAssembly, in a background worker. One voice is pitch-shifted to make
   every character sound different.
@@ -50,6 +55,5 @@ dal is.
 - **Built to run free.** The key stays on a small Cloudflare function that limits how often each visitor
   can ask, and a second model takes over when the first hits its limit.
 
-Demo photos: chappal by [Bermi Ferrer](https://commons.wikimedia.org/wiki/File:Blanes_Lolailo_Flip-Flop.jpg)
-(cropped, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)), clock by Batholith and broom by
-Yoshibay (public domain).
+The five characters are cut from public domain photos on Wikimedia Commons by Daderot, Ashish Bhatnagar,
+Batholith, Gkm563 and Yoshibay.
